@@ -29,3 +29,11 @@ The collector matches CHS IWLS observations (`wlo`, quality code 1) to astronomi
 Run `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v`, then `python3 scripts/build.py`. Serve `dist/` with a local HTTP server. To run the browser smoke test, install `tests/browser-requirements.txt` and Playwright Chromium, then run `python3 tests/browser_smoke.py`. Set `CHROMIUM_PATH` only for a system Chromium installation.
 
 The normal build is offline. `python3 scripts/refresh.py` fetches the official CSV, validates the schema, units, coverage and timestamps, and atomically replaces the compressed snapshot. Metadata records NOAA’s source modification date, retrieval date and raw-file SHA-256. The build expands the two JSON files and emits the catalogue date badge from the retrieval date. GitHub Actions checks monthly for source changes. A validated change is committed to main and passes the normal browser tests before Pages deployment. Source publication, snapshot retrieval and application build dates are distinct.
+
+<!-- schedule-reliability -->
+## Schedule reliability
+
+Public GitHub repositories can have scheduled workflows disabled after 60 days of inactivity. A separate weekly [schedule guard](.github/workflows/schedule-guard.yml) calls GitHub's enable-workflow API for an explicit list of refresh workflows and itself. It can restore workflows disabled for inactivity, preserves manually disabled workflows, and runs independently of collection failures.
+
+This is an interim mitigation, not a scheduling guarantee: GitHub does not document active-workflow renewal as a permanent exemption, and scheduled runs can be delayed or dropped. A scheduler on our own Linux server is the planned independent trigger. The guard does not collect data, create dummy commits, or change source/check timestamps; successful collection and published data freshness still need monitoring.
+<!-- /schedule-reliability -->
