@@ -1,13 +1,22 @@
 const formatUTC = iso => iso.replace('T', ' ').slice(0, 16) + ' UTC';
 const difference = metres => metres == null ? 'Unavailable' : (metres > 0 ? '+' : '') + metres.toFixed(3) + ' m';
-const timeAt = (event, index) => formatUTC(new Date(Date.parse(event.start) + index * 900000).toISOString());
+const quarterHour = 15 * 60 * 1000;
+const instantAt = (event, index) => new Date(Date.parse(event.start) + index * quarterHour).toISOString().replace('.000Z', 'Z');
+const timeAt = (event, index) => formatUTC(instantAt(event, index));
+
+export function gaugeIndex(event, instant) {
+  if (typeof instant !== 'string' || !instant.endsWith('Z')) return -1;
+  const index = (Date.parse(instant) - Date.parse(event.start)) / quarterHour;
+  if (!Number.isInteger(index) || index < 0 || index >= event.stations[0].differences.length) return -1;
+  return instantAt(event, index) === instant ? index : -1;
+}
 
 export function peakIndex(values) {
   return values.reduce((best, value, index) =>
     value != null && (best === -1 || value > values[best]) ? index : best, -1);
 }
 
-export function enableHarbours(snapshot, openTrack) {
+export function enableHarbours(snapshot, openTrack, rememberGauge) {
   const el = id => document.getElementById(id);
   const select = el('harbour-event'), range = el('harbour-time');
   const storms = snapshot.storms;
@@ -42,15 +51,26 @@ export function enableHarbours(snapshot, openTrack) {
     range.value = Math.max(0,peakIndex(station.differences));
     show();
   }
-  select.onchange = reset;
-  range.oninput = show;
+  function remember() {
+    rememberGauge(select.value, instantAt(storms[select.value], Number(range.value)));
+  }
+  select.onchange = () => { reset(); remember(); };
+  range.oninput = () => { show(); remember(); };
   el('harbour-track').onclick = () => openTrack(select.value);
   reset();
   el('harbour-controls').hidden = false;
-  return id => {
-    if (storms[id] && select.value !== id) {
+  return (id, instant = null) => {
+    if (!Object.hasOwn(storms, id)) return false;
+    const index = instant === null ? -1 : gaugeIndex(storms[id], instant);
+    if (instant !== null && index < 0) return false;
+    if (select.value !== id) {
       select.value = id;
       reset();
     }
+    if (index >= 0) {
+      range.value = index;
+      show();
+    }
+    return true;
   };
 }

@@ -23,26 +23,47 @@ function bearing(a,b) {
 }
 export function distanceKm(a,b) { return earthRadiusKm*angle(a,b); }
 
-// Minimum distance to the finite, shorter great-circle arc between recorded centres.
-export function arcDistanceKm(place,a,b) {
-  const length=angle(a,b);
-  if(length < 1e-12) return distanceKm(place,a);
-  const start=angle(a,place);
-  const direction=bearing(a,place)-bearing(a,b);
-  const along=Math.atan2(Math.sin(start)*Math.cos(direction),Math.cos(start));
-  if(along<0 || along>length) return Math.min(start,angle(b,place))*earthRadiusKm;
-  return Math.abs(Math.asin(Math.max(-1,Math.min(1,Math.sin(start)*Math.sin(direction)))))*earthRadiusKm;
+// The closest point on the finite, shorter great-circle arc. A fraction of zero or one is a recorded fix.
+function nearestOnArc(place,a,b) {
+  const length = angle(a,b);
+  const start = angle(a,place);
+  if (length < 1e-12) return {distanceKm: start*earthRadiusKm, fraction: 0};
+  const direction = bearing(a,place) - bearing(a,b);
+  const along = Math.atan2(Math.sin(start)*Math.cos(direction), Math.cos(start));
+  if (along < 0 || along > length) {
+    const end = angle(b,place);
+    return end < start
+      ? {distanceKm: end*earthRadiusKm, fraction: 1}
+      : {distanceKm: start*earthRadiusKm, fraction: 0};
+  }
+  const cross = Math.asin(Math.max(-1,Math.min(1,Math.sin(start)*Math.sin(direction))));
+  return {distanceKm: Math.abs(cross)*earthRadiusKm, fraction: along/length};
 }
-export function closestKm(storm,place) {
-  let best=Infinity, previous=null;
-  for(const p of storm.p) {
-    const here=[p[1],p[2]];
-    const connected=previous && p[0]-previous[0]<=maxGapMinutes;
-    const dist=connected?arcDistanceKm(place,[previous[1],previous[2]],here):distanceKm(place,here);
-    best=Math.min(best,dist);
-    previous=p;
+export function arcDistanceKm(place,a,b) {
+  return nearestOnArc(place,a,b).distanceKm;
+}
+export function closestApproach(storm,place) {
+  let best = {distanceKm: Infinity, minute: null, fixMinute: null};
+  let previous = null;
+  for (const fix of storm.p) {
+    const here = [fix[1],fix[2]];
+    if (!previous || fix[0]-previous[0] > maxGapMinutes) {
+      const distance = distanceKm(place,here);
+      if (distance < best.distanceKm) best = {distanceKm: distance, minute: fix[0], fixMinute: fix[0]};
+    } else {
+      const arc = nearestOnArc(place,[previous[1],previous[2]],here);
+      if (arc.distanceKm < best.distanceKm) {
+        const minute = previous[0] + arc.fraction*(fix[0]-previous[0]);
+        const fixMinute = arc.fraction <= 0.5 + Number.EPSILON ? previous[0] : fix[0];
+        best = {distanceKm: arc.distanceKm, minute, fixMinute};
+      }
+    }
+    previous = fix;
   }
   return best;
+}
+export function closestKm(storm,place) {
+  return closestApproach(storm,place).distanceKm;
 }
 export function paths(points) {
   const result=[];

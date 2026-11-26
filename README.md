@@ -10,6 +10,12 @@ The first snapshot covers 2,275 storms and 126,132 positions from 1851–2025. S
 Move through a 48-hour storm window to compare the same quarter hour at each gauge and see how many readings support each peak.
 <!-- /coolcode:guide -->
 
+## Published event pages
+
+[Browse events with harbour measurements](https://coolcode.ca/stormtracks/events/). Each event page combines NOAA’s recorded storm dates, estimated closest approaches to the published gauge coordinates, CHS peak differences and matched sample counts. A link beside each peak opens that quarter hour in the explorer. A closest-approach link opens the nearest recorded track fix. The full event pages are readable without JavaScript.
+
+The offline build uses Python and Node.js to regenerate the directory, eligible event pages and [child sitemap](https://coolcode.ca/stormtracks/sitemap.xml) from the bundled snapshots. A storm needs a corresponding track and at least one quality-checked observation paired with a tide prediction. A missing station series is reported explicitly. Track calculations reuse the interactive model; between two fixes, closest-approach time assumes constant travel along the shorter great-circle arc. Published station coordinates and source links are in `scripts/station_approaches.mjs`.
+
 ## Comparing harbour water levels
 
 Choose Fiona or Dorian in **Water levels during the storm**. The slider advances all three stations together at 15-minute intervals. Each 48-hour UTC window includes both endpoints (193 possible comparisons). A station peak is the largest positive or least-negative observed-minus-predicted difference among matched points in that window. Each station peaks independently. Missing observations stay unavailable. An empty series cannot establish the height of the water or the storm's local effects.

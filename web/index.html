@@ -8,7 +8,7 @@
 <body data-tool="{{TOOL_ID}}"><a class="skip" href="#explorer">Skip to explorer</a>
 <header><div class="wrap top"><a href="https://coolcode.ca/">← CoolCode</a><a href="#harbours">Harbour records</a><a href="#sources">Sources &amp; coverage</a></div></header>
 <main class="wrap">
-<div class="intro"><div><p class="kicker">North Atlantic · Historical cyclone atlas</p><h1>{{TITLE}}</h1><p>Follow the path of an Atlantic storm. Press Play track or move the time slider to see where its centre was and how its winds changed.</p></div>
+<div class="intro"><div><p class="kicker">North Atlantic · Historical cyclone atlas</p><h1>{{TITLE}}</h1><p>Follow the path of an Atlantic storm. Press Play track or move the time slider to see where its centre was and how its winds changed. <a href="./events/">Browse storm and tide reports</a>.</p></div>
 <div class="count"><strong id="total">…</strong><span>archived storm tracks</span><small id="years">NOAA IBTrACS v04r01</small></div></div>
 <p role="status" id="loading">Loading the Atlantic archive…</p>
 <div id="explorer" class="layout" hidden>
@@ -32,8 +32,9 @@
 <p id="footnote" class="muted"></p><a href="https://coolcode.ca/weatherarchive/">Explore Canadian station observations in Weather Archive ↗</a>
 </section></div>
 <section class="panel sources" id="harbours" aria-labelledby="harbour-title">
-<h2 id="harbour-title">Water levels during the storm</h2>
+<h2 id="harbour-title" tabindex="-1">Water levels during the storm</h2>
 <p>How far above the predicted tide did the water rise at each harbour? Compare readings from the same quarter hour and find the largest difference at each gauge.</p>
+<p>Read the track and station findings for <a href="./events/fiona-2022/">Fiona (2022)</a> · <a href="./events/dorian-2019/">Dorian (2019)</a></p>
 <div id="harbour-controls" hidden>
 <div class="fields"><label>Storm window<select id="harbour-event"></select></label><button type="button" id="harbour-track">Show this storm’s track</button></div>
 <p class="muted" id="harbour-window"></p>

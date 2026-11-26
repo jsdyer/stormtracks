@@ -1,5 +1,4 @@
 import {enableHarbours} from './harbours.mjs';
-let followHarbour = () => {};
 import {ports, closestKm, distanceKm, paths, maxGapMinutes, stats, label, matches, stage, dateTime} from './model.mjs';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +8,8 @@ const node = (tag,text) => {const item=document.createElement(tag);item.textCont
 const option = (value,title) => new Option(title,value);
 let archive, byId, map, baseTrack, currentTrack, marker, placeMarker, comparisonTrack;
 let active, compare=null, frame=0, timer=null, limit=15, picking=false;
+let followHarbour, harbourReady, sharedGauge=null, includeFix=false, viewRevision=0;
+const fixInstant = point => new Date(point[0] * 60000).toISOString().replace('.000Z', 'Z');
 let centre=ports[0], distances=new Map();
 const palette={primary:'#ffc279',ghost:'#e59e69',comparison:'#8de4e7'};
 
@@ -71,6 +72,11 @@ function stopPlayback(){
 function shareState() {
   const hash=new URLSearchParams({storm:active.id});
   if(compare) hash.set('compare',compare.id);
+  if(includeFix) hash.set('fix', fixInstant(active.p[frame]));
+  if(sharedGauge) {
+    if(sharedGauge.id !== active.id) hash.set('harbour', sharedGauge.id);
+    hash.set('gauge', sharedGauge.instant);
+  }
   history.replaceState(null,'','#'+hash);
 }
 function fit() {
@@ -102,10 +108,12 @@ function setFrame(next) {
   marker.setLatLng([p[1],p[2]]);
   currentTrack.setLatLngs(paths(active.p.slice(0,frame+1)));
 }
-function selectStorm(storm) {
+function selectStorm(storm, fix = null, writeURL = true) {
   stopPlayback();
+  viewRevision++;
   active=storm;
-  followHarbour(storm.id);
+  sharedGauge=null;
+  followHarbour?.(storm.id);
   if(compare?.id===active.id) compare=null;
   $('selected').textContent=label(storm);
   for(const opt of $('compare').options) opt.disabled=opt.value===storm.id;
@@ -115,7 +123,10 @@ function selectStorm(storm) {
   const place=[centre.lat,centre.lon];
   let nearest=0,best=Infinity;
   storm.p.forEach((p,i)=>{const distance=distanceKm(place,[p[1],p[2]]);if(distance<best){best=distance;nearest=i;}});
-  setFrame(nearest);renderResults();renderSummary();shareState();
+  const linkedFrame = fix ? storm.p.findIndex(point => fixInstant(point) === fix) : -1;
+  includeFix = linkedFrame >= 0;
+  setFrame(includeFix ? linkedFrame : nearest);renderResults();renderSummary();
+  if(writeURL) shareState();
 }
 function svg(tag,attributes={},text='') {
   const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -162,6 +173,43 @@ function renderSummary() {
   $('footnote').textContent='* Approximate minimum centre-to-track distance from '+centre.name+'. Winds and pressures are extremes across the included track.';
   plot(storms);
 }
+function rememberTrackTime() {
+  includeFix = true;
+  sharedGauge = null;
+  shareState();
+}
+
+function restoreView() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const storm = byId.get(hash.get('storm'));
+  compare = byId.get(hash.get('compare')) || null;
+  selectStorm(storm || byId.get('2003268N28298') || archive.storms.at(-1), storm && hash.get('fix'), false);
+  if (storm && hash.has('gauge')) {
+    const revision = viewRevision;
+    const id = hash.get('harbour') || storm.id;
+    const instant = hash.get('gauge');
+    harbourReady.then(() => {
+      if (revision !== viewRevision) return;
+      if (!followHarbour) {
+        $('harbour-error').scrollIntoView({block: 'center'});
+        return;
+      }
+      if (followHarbour(id, instant)) {
+        sharedGauge = {id, instant};
+        $('harbour-title').focus({preventScroll: true});
+        $('harbour-title').scrollIntoView({block: 'start'});
+      }
+      shareState();
+    });
+  } else {
+    if (!location.hash || hash.has('storm')) shareState();
+    if (includeFix) {
+      $('selected').focus({preventScroll: true});
+      $('selected').scrollIntoView({block: 'start'});
+    }
+  }
+}
+
 function events() {
   $('query').oninput=$('radius').onchange=()=>{limit=15;renderResults();};
   $('more').onclick=()=>{limit+=25;renderResults();};
@@ -171,20 +219,24 @@ function events() {
   $('compare').onchange=()=>{
     compare=byId.get($('compare').value)||null;updatePaths();setFrame(frame);fit();renderSummary();shareState();
   };
-  $('frame').oninput=()=>{stopPlayback();setFrame(Number($('frame').value));};
+  $('frame').oninput=()=>{stopPlayback();setFrame(Number($('frame').value));rememberTrackTime();};
   $('fit').onclick=fit;
   $('find-track').onclick=()=>{ $('query').focus(); $('query').scrollIntoView({block:'center'}); };
   $('play').onclick=()=>{
-    if(timer){stopPlayback();return;}
+    if(timer){stopPlayback();rememberTrackTime();return;}
     if(frame===active.p.length-1) setFrame(0);
     $('play').textContent='Pause';
     timer=setInterval(()=>{
       if(frame>=active.p.length-1){stopPlayback();return;}
       setFrame(frame+1);
-      if(frame===active.p.length-1) stopPlayback();
+      if(frame===active.p.length-1) {stopPlayback();rememberTrackTime();}
     },270);
   };
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden && timer){stopPlayback();rememberTrackTime();}});
+  window.addEventListener('hashchange', () => {
+    if (new URLSearchParams(location.hash.slice(1)).has('storm')) restoreView();
+    else viewRevision++;
+  });
 }
 async function loadJSON(name) {
   const response=await fetch('./data/'+name+'.json');
@@ -201,20 +253,22 @@ try {
   $('loading').hidden=true;$('explorer').hidden=false;
   for(const place of ports) $('place').append(option(place.name,place.name));
   const custom=option('custom','Custom point');custom.disabled=true;$('place').append(custom);
-  loadJSON('harbours').then(snapshot => {
+  harbourReady = loadJSON('harbours').then(snapshot => {
     followHarbour = enableHarbours(snapshot, id => {
       if (byId.has(id)) {
         selectStorm(byId.get(id));
         $('selected').scrollIntoView({block:'center'});
       }
+    }, (id, instant) => {
+      sharedGauge = {id, instant};
+      shareState();
     });
     if (active) followHarbour(active.id);
   }).catch(() => { $('harbour-error').hidden = false; });
   const sorted=[...archive.storms].sort((a,b)=>a.name.localeCompare(b.name)||b.year-a.year||a.id.localeCompare(b.id));
   $('compare').append(option('','Choose a second storm…'),...sorted.map(s=>option(s.id,label(s))));
   makeMap(land);events();setCentre(ports[0]);
-  const hash=new URLSearchParams(location.hash.slice(1));compare=byId.get(hash.get('compare'))||null;
-  selectStorm(byId.get(hash.get('storm'))||byId.get('2003268N28298')||archive.storms.at(-1));
+  restoreView();
 } catch(error) {
   $('explorer').hidden=true;$('loading').hidden=false;
   $('loading').textContent='The track archive could not load. Reload the page or use the NOAA source below.';
