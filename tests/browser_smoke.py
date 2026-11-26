@@ -42,6 +42,10 @@ with tempfile.TemporaryDirectory() as directory:
             url=f'http://127.0.0.1:{server.server_port}/stormtracks/'
             page.goto(url)
             expect(page.locator('#selected')).to_contain_text('Juan')
+            expect(page.locator('#track-brief')).to_contain_text('Juan')
+            expect(page.locator('#track-brief')).to_contain_text('Halifax')
+            page.get_by_role('button',name='Find another track').click()
+            expect(page.locator('#query')).to_be_focused()
             expect(page.locator('#results button')).not_to_have_count(0)
             check_gauge_table(page, '2022257N16312')
             page.locator('#harbour-time').fill('0')
@@ -70,6 +74,7 @@ with tempfile.TemporaryDirectory() as directory:
             shots=ROOT/'browser-checks';shots.mkdir(exist_ok=True)
             page.screenshot(path=str(shots/'desktop.png'),full_page=True)
             page.set_viewport_size({'width':390,'height':844})
+            assert page.locator('#map').bounding_box()['y'] < page.locator('#query').bounding_box()['y']
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             page.screenshot(path=str(shots/'mobile.png'),full_page=True)
             page.route('**/data/tracks.json',lambda r:r.fulfill(status=503,body='Unavailable'))

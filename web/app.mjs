@@ -56,7 +56,11 @@ function renderResults() {
     const button=node('button','');button.type='button';button.dataset.id=storm.id;
     button.setAttribute('aria-pressed',String(active?.id===storm.id));
     button.append(node('span',label(storm)),node('small',Math.round(distances.get(storm.id))+' km'));
-    button.addEventListener('click',()=>selectStorm(storm));list.append(button);
+    button.addEventListener('click',()=>{
+      selectStorm(storm);
+      $('selected').focus();
+      $('selected').scrollIntoView({block:'start'});
+    });list.append(button);
   }
   if(!results.length) list.append(node('p','No matching tracks. Try a wider distance or another name.'));
   $('results').replaceChildren(list);$('more').hidden=results.length<=limit;
@@ -94,7 +98,7 @@ function setFrame(next) {
   $('frame').value=frame;
   $('frame-count').textContent=(frame+1)+' / '+active.p.length;
   $('timestamp').textContent=dateTime(p[0]);
-  $('conditions').textContent=[stage(p[5]),measure(p[3],'kt'),measure(p[4],'hPa')].join(' · ');
+  $('conditions').textContent=[stage(p[5]),measure(p[3],'kt wind'),measure(p[4],'hPa pressure')].join(' · ');
   marker.setLatLng([p[1],p[2]]);
   currentTrack.setLatLngs(paths(active.p.slice(0,frame+1)));
 }
@@ -147,6 +151,9 @@ function plot(storms) {
 function renderSummary() {
   const storms=compare?[active,compare]:[active];
   $('compare-key').hidden=!compare;
+  const closest=distances.get(active.id);
+  const distance=closest<1?'less than 1 km':'about '+num(Math.round(closest))+' km';
+  $('track-brief').textContent='At its closest, the centre of '+active.name+' ('+active.year+') was '+distance+' from '+centre.name+'. The dot marks the storm’s position at the selected time.';
   $('summary').replaceChildren(...storms.map(storm=>{
     const s=stats(storm), row=node('tr','');
     row.append(node('th',label(storm)),node('td',measure(s.peak,'kt')),node('td',measure(s.low,'hPa')),
@@ -166,6 +173,7 @@ function events() {
   };
   $('frame').oninput=()=>{stopPlayback();setFrame(Number($('frame').value));};
   $('fit').onclick=fit;
+  $('find-track').onclick=()=>{ $('query').focus(); $('query').scrollIntoView({block:'center'}); };
   $('play').onclick=()=>{
     if(timer){stopPlayback();return;}
     if(frame===active.p.length-1) setFrame(0);

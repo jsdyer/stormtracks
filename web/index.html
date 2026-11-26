@@ -8,28 +8,29 @@
 <body data-tool="{{TOOL_ID}}"><a class="skip" href="#explorer">Skip to explorer</a>
 <header><div class="wrap top"><a href="https://coolcode.ca/">← CoolCode</a><a href="#harbours">Harbour records</a><a href="#sources">Sources &amp; coverage</a></div></header>
 <main class="wrap">
-<div class="intro"><div><p class="kicker">North Atlantic · Historical cyclone atlas</p><h1>{{TITLE}}</h1><p>Follow a storm across the Atlantic, compare its intensity, or find the tracks that passed closest to home.</p></div>
+<div class="intro"><div><p class="kicker">North Atlantic · Historical cyclone atlas</p><h1>{{TITLE}}</h1><p>Follow the path of an Atlantic storm. Press Play track or move the time slider to see where its centre was and how its winds changed.</p></div>
 <div class="count"><strong id="total">…</strong><span>archived storm tracks</span><small id="years">NOAA IBTrACS v04r01</small></div></div>
 <p role="status" id="loading">Loading the Atlantic archive…</p>
 <div id="explorer" class="layout" hidden>
+<section class="panel chart-panel"><div class="titlebar"><div><p class="kicker">Selected track</p><h2 id="selected" tabindex="-1"></h2></div><div class="map-actions"><button id="find-track" type="button">Find another track</button> <button id="fit">Fit track</button></div></div>
+<p id="track-brief"></p>
+<div class="mapbox"><div id="map" aria-label="Storm track map with pan and zoom"></div></div>
+<div class="legend"><span><i></i>Track to selected time</span><span><i class="remaining"></i>Remaining route</span><span id="compare-key" hidden><i class="dash"></i>Comparison</span><span id="map-place"></span></div>
+<div class="transport"><button id="play">Play track</button><label for="frame" class="sr">Track position</label><input type="range" id="frame" min="0" value="0"><output for="frame" id="frame-count"></output></div>
+<div class="readout"><strong id="timestamp"></strong><span id="conditions"></span></div>
+</section>
 <aside class="panel search-panel"><h2>Find a track</h2>
 <label for="query">Storm name, season or ID</label><input type="search" id="query" placeholder="Try Juan, Fiona or 2003">
 <div class="fields"><div><label for="place">Search centre</label><select id="place"></select></div><div><label for="radius">Distance</label><select id="radius"><option value="100">100 km</option><option value="250" selected>250 km</option><option value="500">500 km</option><option value="1000">1,000 km</option><option value="all">Whole basin</option></select></div></div>
 <button type="button" id="pick" aria-pressed="false">Choose a point on the map</button>
 <details><summary>Enter coordinates</summary><form id="coordinates"><div class="fields"><label>Latitude<input id="lat" type="number" step="any" min="-90" max="90" required></label><label>Longitude<input id="lon" type="number" step="any" min="-180" max="180" required></label></div><button>Use coordinates</button></form></details>
 <p class="muted" id="results-count" role="status"></p><div id="results" class="results"></div><button id="more" hidden>Show more tracks</button></aside>
-<section class="viewer"><div class="panel chart-panel"><div class="titlebar"><div><p class="kicker">Selected track</p><h2 id="selected"></h2></div><button id="fit">Fit track</button></div>
-<div class="mapbox"><div id="map" aria-label="Storm track map with pan and zoom"></div></div>
-<div class="legend"><span><i></i>Selected track</span><span id="compare-key" hidden><i class="dash"></i>Comparison</span><span id="map-place"></span></div>
-<div class="transport"><button id="play">Play track</button><label for="frame" class="sr">Track position</label><input type="range" id="frame" min="0" value="0"><output for="frame" id="frame-count"></output></div>
-<div class="readout"><strong id="timestamp"></strong><span id="conditions"></span></div>
-</div>
 <section class="panel intensity"><div class="titlebar"><h2>Wind history</h2><small>kt · elapsed days</small></div>
 <label for="compare">Compare with another track</label><select id="compare"></select>
 <svg id="chart" role="img" aria-label="Recorded sustained wind by elapsed days. Summary figures follow." viewBox="0 0 640 170"></svg>
 <div class="table-wrap"><table><thead><tr><th>Track</th><th>Peak wind</th><th>Lowest pressure</th><th>Closest approach*</th></tr></thead><tbody id="summary"></tbody></table></div>
 <p id="footnote" class="muted"></p><a href="https://coolcode.ca/weatherarchive/">Explore Canadian station observations in Weather Archive ↗</a>
-</section></section></div>
+</section></div>
 <section class="panel sources" id="harbours" aria-labelledby="harbour-title">
 <h2 id="harbour-title">Water levels during the storm</h2>
 <p>How far above the predicted tide did the water rise at each harbour? Compare readings from the same quarter hour and find the largest difference at each gauge.</p>
